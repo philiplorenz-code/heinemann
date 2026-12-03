@@ -157,11 +157,13 @@ outputs:
   - id: result
     type: JSON
     value: >-
-      {{ {'mode': fromJson(outputs.verify_identity.body).mode,
+      {{ (outputs.verify_identity is defined and fromJson(outputs.verify_identity.body).ok)
+         ? {'mode': fromJson(outputs.verify_identity.body).mode,
           'account': outputs.normalize.vars.accountName,
           'groups': fromJson(outputs.verify_identity.body).groups,
           'erpVerified': outputs.erp.vars.verified ?? false,
-          'ordersVerified': outputs.normalize.vars.orders} | toJson }}
+          'ordersVerified': outputs.normalize.vars.orders} | toJson
+         : '{}' }}
 
 triggers:
   - id: webhook

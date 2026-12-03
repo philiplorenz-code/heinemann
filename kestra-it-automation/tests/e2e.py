@@ -59,6 +59,9 @@ def run(flow_inputs, expected, *, webhook=False):
     state_ = row["state"]["current"]
     assert state_ == expected, f"execution={execution_id} actual={state_} expected={expected}; tasks: " + str(
         [(t["taskId"], t["state"]["current"]) for t in row.get("taskRunList", [])])
+    if expected == "FAILED":
+        status, logs = api("GET", "/logs/" + execution_id)
+        assert status == 200 and b"Failed to render output values" not in logs, execution_id
     return row
 
 
