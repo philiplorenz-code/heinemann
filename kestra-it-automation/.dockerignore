@@ -1,0 +1,5 @@
+**
+!services/
+!services/*.py
+!scripts/
+!scripts/validate_employee.py

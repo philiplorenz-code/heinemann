@@ -1,0 +1,171 @@
+id: onboarding
+namespace: ita.kestra
+description: Fiktives Benutzer-Onboarding. Anwendungskonten werden erst nach den Gruppenaufgaben angelegt.
+
+inputs:
+  - id: employeeId
+    type: STRING
+    defaults: S1001
+  - id: firstName
+    type: STRING
+    defaults: Max
+  - id: lastName
+    type: STRING
+    defaults: Berger
+  - id: department
+    type: SELECT
+    values: [IT, Finance, Sales]
+    defaults: Sales
+  - id: usageLocation
+    type: STRING
+    defaults: DE
+
+tasks:
+  - id: normalize
+    type: io.kestra.plugin.scripts.python.Commands
+    containerImage: python:3.13.13-slim
+    namespaceFiles:
+      include: [validate_employee.py]
+    env:
+      employeeId: "{{ trigger.body.employeeId ?? (trigger is defined ? '' : inputs.employeeId) }}"
+      firstName: "{{ trigger.body.firstName ?? (trigger is defined ? '' : inputs.firstName) }}"
+      lastName: "{{ trigger.body.lastName ?? (trigger is defined ? '' : inputs.lastName) }}"
+      department: "{{ trigger.body.department ?? (trigger is defined ? '' : inputs.department) }}"
+      usageLocation: "{{ trigger.body.usageLocation ?? (trigger is defined ? '' : inputs.usageLocation) }}"
+    commands:
+      - python validate_employee.py
+
+  - id: ensure_identity
+    type: io.kestra.plugin.core.http.Request
+    uri: http://identity:8000/user
+    method: POST
+    contentType: application/json
+    options:
+      timeout: {readIdleTimeout: PT65S}
+    body: "{{ outputs.normalize.vars.employee | toJson }}"
+    retry: {type: constant, interval: PT3S, maxAttempts: 3}
+
+  - id: check_identity
+    type: io.kestra.plugin.core.execution.Fail
+    condition: "{{ not fromJson(outputs.ensure_identity.body).ok }}"
+    errorMessage: "{{ fromJson(outputs.ensure_identity.body).error ?? 'Identity rejected' }}"
+
+  - id: assign_base_group
+    type: io.kestra.plugin.core.http.Request
+    uri: http://identity:8000/group/all
+    method: POST
+    contentType: application/json
+    options:
+      timeout: {readIdleTimeout: PT65S}
+    body: "{{ outputs.normalize.vars.employee | toJson }}"
+    retry: {type: constant, interval: PT3S, maxAttempts: 3}
+
+  - id: check_base_group
+    type: io.kestra.plugin.core.execution.Fail
+    condition: "{{ not fromJson(outputs.assign_base_group.body).ok }}"
+    errorMessage: "{{ fromJson(outputs.assign_base_group.body).error ?? 'Base group rejected' }}"
+
+  - id: assign_department_group
+    type: io.kestra.plugin.core.http.Request
+    uri: http://identity:8000/group/department
+    method: POST
+    contentType: application/json
+    options:
+      timeout: {readIdleTimeout: PT65S}
+    body: "{{ outputs.normalize.vars.employee | toJson }}"
+    retry: {type: constant, interval: PT3S, maxAttempts: 3}
+
+  - id: check_department_group
+    type: io.kestra.plugin.core.execution.Fail
+    condition: "{{ not fromJson(outputs.assign_department_group.body).ok }}"
+    errorMessage: "{{ fromJson(outputs.assign_department_group.body).error ?? 'Department group rejected' }}"
+
+  - id: legacy_apps
+    type: io.kestra.plugin.core.flow.Parallel
+    tasks:
+      - id: needs_erp
+        type: io.kestra.plugin.core.flow.If
+        condition: "{{ outputs.normalize.vars.erp }}"
+        then:
+          - id: erp
+            type: io.kestra.plugin.scripts.powershell.Commands
+            containerImage: ita-kestra-powershell:7.6.4
+            taskRunner:
+              type: io.kestra.plugin.scripts.runner.docker.Docker
+              networkMode: ita-kestra-runners
+              pullPolicy: NEVER
+            namespaceFiles:
+              include: [New-ErpUser.ps1]
+            env:
+              EMPLOYEE: "{{ outputs.normalize.vars.employee | toJson }}"
+            commands:
+              - ./New-ErpUser.ps1
+
+      - id: needs_orders
+        type: io.kestra.plugin.core.flow.If
+        condition: "{{ outputs.normalize.vars.orders }}"
+        then:
+          - id: ensure_orders
+            type: io.kestra.plugin.core.http.Request
+            uri: "http://legacy:8000/orders/{{ outputs.normalize.vars.employee.employeeId }}"
+            method: PUT
+            contentType: application/json
+            body: "{{ outputs.normalize.vars.employee | toJson }}"
+            options:
+              retryOnStatusCodesByMethod: {PUT: []}
+            retry:
+              type: constant
+              interval: PT3S
+              maxAttempts: 3
+
+          - id: check_orders_response
+            type: io.kestra.plugin.core.execution.Fail
+            condition: "{{ not fromJson(outputs.ensure_orders.body).ok }}"
+            errorMessage: "{{ fromJson(outputs.ensure_orders.body).error ?? 'Orders rejected' }}"
+
+          - id: read_orders
+            type: io.kestra.plugin.core.http.Request
+            uri: "http://legacy:8000/orders/{{ outputs.normalize.vars.employee.employeeId }}"
+
+          - id: check_orders_account
+            type: io.kestra.plugin.core.execution.Fail
+            condition: "{{ fromJson(outputs.read_orders.body).employeeId != outputs.normalize.vars.employee.employeeId or fromJson(outputs.read_orders.body).department != 'Sales' }}"
+            errorMessage: Orders account verification failed
+
+  - id: verify_identity
+    type: io.kestra.plugin.core.http.Request
+    uri: http://identity:8000/verify
+    method: POST
+    contentType: application/json
+    options:
+      timeout: {readIdleTimeout: PT65S}
+    body: "{{ outputs.normalize.vars.employee | toJson }}"
+    retry: {type: constant, interval: PT3S, maxAttempts: 3}
+
+  - id: check_verification
+    type: io.kestra.plugin.core.execution.Fail
+    condition: "{{ not fromJson(outputs.verify_identity.body).ok }}"
+    errorMessage: "{{ fromJson(outputs.verify_identity.body).error ?? 'Identity verification failed' }}"
+
+errors:
+  - id: report_partial_state
+    type: io.kestra.plugin.core.log.Log
+    level: WARN
+    message: "Onboarding unvollständig. Zielsysteme prüfen und danach mit derselben Personalnummer und unveränderten Daten eine neue Execution starten; kein Rollback."
+
+outputs:
+  - id: result
+    type: JSON
+    value: >-
+      {{ (outputs.verify_identity is defined and fromJson(outputs.verify_identity.body).ok)
+         ? {'mode': fromJson(outputs.verify_identity.body).mode,
+          'account': outputs.normalize.vars.accountName,
+          'groups': fromJson(outputs.verify_identity.body).groups,
+          'erpVerified': outputs.erp.vars.verified ?? false,
+          'ordersVerified': outputs.normalize.vars.orders} | toJson
+         : '{}' }}
+
+triggers:
+  - id: webhook
+    type: io.kestra.plugin.core.trigger.Webhook
+    key: "{{ secret('WEBHOOK_KEY') }}"

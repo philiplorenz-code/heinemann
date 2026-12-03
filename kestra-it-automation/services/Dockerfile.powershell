@@ -1,0 +1,17 @@
+FROM ubuntu:24.04 AS download
+ARG TARGETARCH
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl \
+    && case "$TARGETARCH" in \
+       arm64) arch=arm64; checksum=d4ef2382fa452f2ccbdb48a01adbbce9ed64954872123970c16be6d086d1224b ;; \
+       amd64) arch=x64; checksum=4471b5a36bfe86ec7af8525d36bb1cacba0128e7aac22d05cc064bc00e604721 ;; \
+       *) exit 2 ;; esac \
+    && curl -fsSL --retry 3 "https://github.com/PowerShell/PowerShell/releases/download/v7.6.4/powershell-7.6.4-linux-$arch.tar.gz" -o /tmp/pwsh.tgz \
+    && echo "$checksum  /tmp/pwsh.tgz" | sha256sum -c - \
+    && mkdir /powershell && tar -xzf /tmp/pwsh.tgz -C /powershell && chmod +x /powershell/pwsh
+
+FROM ubuntu:24.04
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libicu74 libssl3t64 libgssapi-krb5-2 libstdc++6 zlib1g \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=download /powershell /opt/powershell
+RUN ln -s /opt/powershell/pwsh /usr/local/bin/pwsh && pwsh -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
+ENV POWERSHELL_TELEMETRY_OPTOUT=1
