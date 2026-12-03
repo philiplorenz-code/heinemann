@@ -39,6 +39,9 @@ jobs:
           docker run --rm --entrypoint renovate-config-validator \
             --volume "$PWD/renovate:/repo:ro" --workdir /repo \
             "$RENOVATE_IMAGE" --strict
+          docker run --rm --entrypoint renovate-config-validator \
+            --volume "$PWD/renovate/config.json.example:/pilot/config.json:ro" \
+            "$RENOVATE_IMAGE" --strict /pilot/config.json
       - name: Abhängigkeiten mit Renovate lesen und nachschlagen
         env:
           RENOVATE_GITHUB_COM_TOKEN: ${{ github.token }}

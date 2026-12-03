@@ -17,6 +17,12 @@
       "description": "Kennzeichnet Änderungen am CI-Workflow für ein separates Review",
       "matchManagers": ["github-actions"],
       "addLabels": ["ci"]
+    },
+    {
+      "description": "Action-Eingaben wie terraform_version behalten eine Versionsangabe",
+      "matchManagers": ["github-actions"],
+      "matchDepTypes": ["uses-with"],
+      "pinDigests": false
     }
   ]
 }
