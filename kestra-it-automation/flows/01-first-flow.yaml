@@ -1,0 +1,27 @@
+id: first-flow
+namespace: ita.kestra
+
+inputs:
+  - id: name
+    type: STRING
+    defaults: Max
+
+tasks:
+  - id: prepare
+    type: io.kestra.plugin.scripts.python.Script
+    containerImage: python:3.13.13-slim
+    env:
+      NAME: "{{ inputs.name }}"
+    script: |
+      import json, os
+      data = {"outputs": {"name": os.environ["NAME"].strip().title()}}
+      print("::" + json.dumps(data) + "::")
+
+  - id: greet
+    type: io.kestra.plugin.core.log.Log
+    message: "Hallo {{ outputs.prepare.vars.name }}!"
+
+outputs:
+  - id: greeting
+    type: STRING
+    value: "Hallo {{ outputs.prepare.vars.name }}!"

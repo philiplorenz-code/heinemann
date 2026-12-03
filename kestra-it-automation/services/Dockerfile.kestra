@@ -1,0 +1,11 @@
+FROM kestra/kestra:v2.1.0-slim
+USER root
+RUN set -eu; cd /app/plugins; \
+    base=https://github.com/kestra-io/plugin-scripts/releases/download/v1.18.9; \
+    for spec in \
+      'plugin-script-python aae8500c716abdd78c7cb260c7ddc976a1027f5b1afaa048a824f3a284f2a045' \
+      'plugin-script-powershell 0bb584c2cd37435685c79e346e052a2e28577488589d280ce8d3fa4cfb44a69b'; do \
+        set -- $spec; f="$1-1.18.9.jar"; curl -fsSL --retry 3 "$base/$f" -o "$f"; \
+        echo "$2  $f" | sha256sum -c -; \
+    done
+USER kestra

@@ -1,0 +1,110 @@
+name: kestra-ita
+
+services:
+  postgres:
+    image: postgres:17.10-alpine
+    environment:
+      POSTGRES_DB: kestra
+      POSTGRES_USER: kestra
+      POSTGRES_PASSWORD: ${LAB_DB_PASSWORD:?run setup.sh}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD, pg_isready, -U, kestra, -d, kestra]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [control]
+
+  kestra:
+    image: ita-kestra:2.1.0
+    build:
+      context: .
+      dockerfile: services/Dockerfile.kestra
+    user: root
+    command: server standalone
+    stop_grace_period: 25s
+    ports:
+      - "127.0.0.1:${LAB_PORT:-18080}:8080"
+    volumes:
+      - storage:/app/storage
+      - /var/run/docker.sock:/var/run/docker.sock
+      - /tmp/ita-kestra-wd:/tmp/ita-kestra-wd
+    environment:
+      SECRET_WEBHOOK_KEY: ${LAB_WEBHOOK_KEY:?run setup.sh}
+      KESTRA_CONFIGURATION: |
+        logger:
+          levels:
+            io.kestra.webserver.access: 'OFF'
+        datasources:
+          postgres:
+            url: jdbc:postgresql://postgres:5432/kestra
+            driverClassName: org.postgresql.Driver
+            username: kestra
+            password: ${LAB_DB_PASSWORD:?run setup.sh}
+        kestra:
+          server:
+            basic-auth:
+              username: lab@example.invalid
+              password: ${LAB_UI_PASSWORD:?run setup.sh}
+          repository:
+            type: postgres
+          queue:
+            type: postgres
+          storage:
+            type: local
+            local:
+              base-path: /app/storage
+          tasks:
+            tmp-dir:
+              path: /tmp/ita-kestra-wd/tmp
+          url: http://localhost:${LAB_PORT:-18080}/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      legacy:
+        condition: service_healthy
+      identity:
+        condition: service_healthy
+    networks: [control, runners]
+
+  legacy:
+    build: &service_build
+      context: .
+      dockerfile: services/Dockerfile
+    command: [legacy]
+    volumes:
+      - legacy:/data
+    healthcheck: &service_health
+      test: [CMD, python, '-c', 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=2)']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    networks: [runners]
+
+  identity:
+    build: *service_build
+    command: [identity]
+    volumes:
+      - identity:/data
+      - ./.lab/identity:/config:ro
+    healthcheck: *service_health
+    networks: [control]
+
+  powershell-image:
+    profiles: [build-only]
+    image: ita-kestra-powershell:7.6.4
+    build:
+      context: .
+      dockerfile: services/Dockerfile.powershell
+
+networks:
+  control:
+  runners:
+    name: ita-kestra-runners
+
+volumes:
+  postgres:
+  storage:
+  legacy:
+  identity:
