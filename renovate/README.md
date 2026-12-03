@@ -4,7 +4,7 @@ Begleitbeispiel zum IT-Administrator-Artikel über Renovate für Docker, Terrafo
 
 ## Beispiel prüfen
 
-Mit Terraform, Docker und curl aus diesem Verzeichnis `./check.sh` aufrufen. Der Terraform-Plan arbeitet mit dem lokalen Docker-Host. Er wird nicht angewendet. Der HTTP-Test startet einen Container auf einem freien Loopback-Port und entfernt ihn beim Ende des Skripts. `Dockerfile` enthält zum Einstieg bewusst einen Tag ohne Digest, damit Renovate das Pinning vorschlagen kann.
+Mit Terraform, Docker und curl aus diesem Verzeichnis `./check.sh` aufrufen. Der Terraform-Plan arbeitet mit dem lokalen Docker-Host. Er wird nicht angewendet. Der HTTP-Test startet einen Container auf einem freien Loopback-Port und entfernt ihn beim Ende des Skripts. Für einen ersten Pinning-PR den `@sha256:…`-Teil im eigenen Testrepository aus dem Dockerfile entfernen.
 
 ## Renovate zunächst lokal ausführen
 

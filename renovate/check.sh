@@ -3,7 +3,7 @@ set -euo pipefail
 cd -- "$(dirname -- "$0")"
 
 terraform -chdir=terraform fmt -check
-terraform -chdir=terraform init -input=false
+terraform -chdir=terraform init -input=false -lockfile=readonly
 terraform -chdir=terraform validate -no-color
 terraform -chdir=terraform plan -input=false -no-color
 

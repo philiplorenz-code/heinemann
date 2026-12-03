@@ -15,19 +15,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3.1.2
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_version: 1.15.8
           terraform_wrapper: false
       - name: Docker und Terraform prüfen
         run: ./renovate/check.sh
-      - name: Lockfile und Digest für die Dokumentation ausgeben
-        run: |
-          cat renovate/terraform/.terraform.lock.hcl
-          docker buildx imagetools inspect nginx:1.28.0-alpine
 
   renovate:
     runs-on: ubuntu-24.04
@@ -35,7 +31,7 @@ jobs:
     env:
       RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.12.1
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
       - name: Renovate-Konfiguration prüfen
