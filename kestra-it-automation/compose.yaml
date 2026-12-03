@@ -43,6 +43,8 @@ services:
             username: kestra
             password: ${LAB_DB_PASSWORD:?run setup.sh}
         kestra:
+          tutorial-flows:
+            enabled: false
           server:
             basic-auth:
               username: lab@example.invalid
