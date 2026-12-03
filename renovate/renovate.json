@@ -1,0 +1,22 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["dockerfile", "terraform", "github-actions"],
+  "dependencyDashboard": true,
+  "prHourlyLimit": 2,
+  "prConcurrentLimit": 4,
+  "pinDigests": true,
+  "automerge": false,
+  "packageRules": [
+    {
+      "description": "Kennzeichnet Provider- und Modulupdates zur Prüfung des Terraform-Plans",
+      "matchManagers": ["terraform"],
+      "addLabels": ["terraform"]
+    },
+    {
+      "description": "Kennzeichnet Änderungen am CI-Workflow für ein separates Review",
+      "matchManagers": ["github-actions"],
+      "addLabels": ["ci"]
+    }
+  ]
+}

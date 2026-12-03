@@ -1,0 +1,6 @@
+{
+  "platform": "github",
+  "repositories": ["BEISPIEL-ORG/statusdienst"],
+  "onboarding": false,
+  "requireConfig": "required"
+}
