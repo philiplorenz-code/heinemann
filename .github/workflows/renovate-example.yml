@@ -1,0 +1,51 @@
+name: Renovate-Begleitbeispiel
+
+on:
+  pull_request:
+    paths:
+      - 'renovate/**'
+      - '.github/workflows/renovate-example.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.15.8
+          terraform_wrapper: false
+      - name: Docker und Terraform prüfen
+        run: ./renovate/check.sh
+
+  renovate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RENOVATE_IMAGE: ghcr.io/renovatebot/renovate:45.12.1
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Renovate-Konfiguration prüfen
+        run: |
+          docker run --rm --entrypoint renovate-config-validator \
+            --volume "$PWD/renovate:/repo:ro" --workdir /repo \
+            "$RENOVATE_IMAGE" --strict
+          docker run --rm --entrypoint renovate-config-validator \
+            --volume "$PWD/renovate/config.json.example:/pilot/config.json:ro" \
+            "$RENOVATE_IMAGE" --strict /pilot/config.json
+      - name: Abhängigkeiten mit Renovate lesen und nachschlagen
+        env:
+          RENOVATE_GITHUB_COM_TOKEN: ${{ github.token }}
+        run: |
+          docker run --rm --env RENOVATE_GITHUB_COM_TOKEN --env LOG_LEVEL=debug \
+            --volume "$PWD/renovate:/repo:ro" --workdir /repo \
+            "$RENOVATE_IMAGE" --platform=local --dry-run=lookup
