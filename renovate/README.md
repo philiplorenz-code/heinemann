@@ -30,12 +30,12 @@ Verwendet der lokale Docker-Kontext einen anderen Socket als `/var/run/docker.so
 image=ghcr.io/renovatebot/renovate:45.12.1
 docker run --rm --entrypoint renovate-config-validator \
   -v "$PWD:/repo:ro" -w /repo "$image" --strict
-docker run --rm -e LOG_LEVEL=debug \
+docker run --rm -e LOG_LEVEL=debug -e RENOVATE_GITHUB_COM_TOKEN \
   -v "$PWD:/repo:ro" -w /repo "$image" \
   --platform=local --dry-run=lookup
 ```
 
-Die Befehle laufen aus `renovate/`. Der Validator liest `renovate.json`. Der Lookup prüft Docker-Image, Terraform-Abhängigkeiten und GitHub-Actions-Referenzen, ohne Branches oder PRs anzulegen. Bei einem GitHub-API-Limit ein geeignetes Token als Umgebungsvariable `RENOVATE_GITHUB_COM_TOKEN` setzen und mit `-e RENOVATE_GITHUB_COM_TOKEN` an Docker weiterreichen.
+Die Befehle laufen aus `renovate/`. Der Validator liest `renovate.json`. Der Lookup prüft Docker-Image, Terraform-Abhängigkeiten und GitHub-Actions-Referenzen, ohne Branches oder PRs anzulegen. Bei einem GitHub-API-Limit ein geeignetes Token als Umgebungsvariable `RENOVATE_GITHUB_COM_TOKEN` setzen. Der gezeigte Docker-Aufruf reicht die Variable weiter, wenn sie gesetzt ist.
 
 ## Einen Update-PR im eigenen Testrepository ausprobieren
 
@@ -51,3 +51,7 @@ docker run --rm --env-file "$HOME/.config/renovate/bot.env" \
 ```
 
 Für einen Pinning-PR den `@sha256:…`-Teil des Nginx-Images nur im eigenen Testrepository entfernen. Nach Sichtung des Dry-Runs den Aufruf dort ohne `--dry-run=full` starten. Ein Zeitplan für wiederkehrende Läufe liegt außerhalb des Containers, etwa in der CI-Plattform.
+
+## Mehr auf GitHub
+
+Hat Ihnen das Beispiel geholfen, freue ich mich über einen [Stern für das Repository](https://github.com/philiplorenz-code/heinemann). Für weitere Praxisbeispiele können Sie mir [auf GitHub folgen](https://github.com/philiplorenz-code).
