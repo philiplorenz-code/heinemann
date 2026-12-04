@@ -26,7 +26,7 @@ def api(method, path, data=None, content_type=None, auth=True):
     if content_type:
         headers["Content-Type"] = content_type
     try:
-        with urlopen(Request(f"http://127.0.0.1:{env.get('LAB_PORT', '18080')}{API}{path}", data=data,
+        with urlopen(Request(f"http://127.0.0.1:{env.get('LAB_PORT') or '18080'}{API}{path}", data=data,
                              headers=headers, method=method), timeout=12) as result:
             return result.status, result.read()
     except HTTPError as error:
