@@ -10,23 +10,23 @@ Begleitlabor zum IT-Administrator-Artikel **„Alles im Takt – IT-Prozesse mit
 
 ## Installation ohne Entra-Tenant
 
-Benötigt werden macOS oder Linux auf ARM64/x86-64, Git, curl, Python ≥ 3.10, ein **lokaler** Docker-Daemon und das moderne Compose-Plugin (`docker compose`). Docker braucht mindestens 2 CPUs und 3 GiB RAM; empfohlen sind 4 CPUs und 4 GiB RAM sowie 8 GiB freier Speicher (Prüfung ab 4 GiB). Loopback-Port 18080 muss frei sein. Keine Systempakete werden auf dem Host installiert.
+Benötigt werden macOS oder Linux auf ARM64/x86-64, Git, curl, Python ≥ 3.10, ein **lokaler** Docker-Daemon und das moderne Compose-Plugin (`docker compose`). Docker braucht mindestens 2 CPUs und 3 GiB RAM; empfohlen sind 4 CPUs und 4 GiB RAM sowie 8 GiB freier Speicher (Prüfung ab 4 GiB). Der gewählte Loopback-Port muss frei sein. Keine Systempakete werden auf dem Host installiert.
 
-Im PR-Branch (nach Prüfung des Skripts ausführen):
-
-```bash
-f=$(mktemp) && curl -fsSL 'https://raw.githubusercontent.com/philiplorenz-code/heinemann/feature/kestra-it-automation/kestra-it-automation/setup.sh' -o "$f" && bash "$f"
-```
-
-Nach dem Merge auf `main` sowohl Download **als auch Git-Checkout** umstellen:
+Neuinstallation (nach Prüfung des Skripts):
 
 ```bash
 f=$(mktemp) && curl -fsSL 'https://raw.githubusercontent.com/philiplorenz-code/heinemann/main/kestra-it-automation/setup.sh' -o "$f" && bash "$f" --ref main
 ```
 
-Für die Veröffentlichung dieselbe feste Commit-SHA in URL und `--ref` verwenden. Der Download muss erfolgreich sein, bevor Bash das Skript startet. Installationsziel ist `~/kestra-ita-lab/kestra-it-automation` (mit `--dir /absoluter/pfad` änderbar). Bei bestehendem Git-Checkout im Projektordner `bash setup.sh --local` verwenden. Pro Docker-Daemon ist wegen des festen Runner-Netzes ein laufendes Lab vorgesehen. `setup.sh` überspringt identische importierte Quellen, überschreibt keine geänderten Flows oder Namespace-Dateien und behält `.env` bei.
+Ist der Standardport 18080 belegt, beim selben Befehl einen freien Port angeben, zum Beispiel mit `--port 18081`:
 
-Kestra ist anschließend unter **http://localhost:18080** erreichbar. Benutzername `lab@example.invalid`, Passwort `LAB_UI_PASSWORD` aus der lokalen, ignorierten `.env`. Unter **Flows → ita.kestra → first-flow → Execute** kann man `name` übergeben. `onboarding` verwendet als Standardbeispiel `S1001`, Max Berger, Sales, `DE`. Jede neue Personalnummer muss zu einer fiktiven Person gehören. Für einen Webhook ein JSON-Objekt mit allen fünf Eingabefeldern an `/api/v1/main/executions/webhook/ita.kestra/onboarding/<key>` senden. `<key>` ist der base64-dekodierte `LAB_WEBHOOK_KEY`; niemals in Chat, Shell-History, Proxy-Log oder Screenshot kopieren. Die oben genannte UI-Anmeldung ist dafür nicht erforderlich.
+```bash
+f=$(mktemp) && curl -fsSL 'https://raw.githubusercontent.com/philiplorenz-code/heinemann/main/kestra-it-automation/setup.sh' -o "$f" && bash "$f" --ref main --port 18081
+```
+
+Der Standard für `--ref` ist `main`. Für die Veröffentlichung dieselbe feste Commit-SHA in URL und `--ref` verwenden. Das Ziel `~/kestra-ita-lab` (mit `--dir /absoluter/pfad` änderbar) darf bei einer Neuinstallation noch nicht existieren. Bei bestehendem Checkout im Unterverzeichnis `kestra-it-automation` den Befehl `bash setup.sh --local` verwenden. Dieser Modus behält `.env` samt `LAB_PORT` bei und akzeptiert kein `--port`. Wegen des festen Netzes `ita-kestra-runners` ist pro Docker-Daemon ein Lab vorgesehen, auch bei verschiedenen Ports oder Zielpfaden. `setup.sh` überspringt identische importierte Quellen und überschreibt keine geänderten Flows oder Namespace-Dateien.
+
+Kestra ist anschließend unter **http://localhost:18080** erreichbar (mit `--port 18081` unter **http://localhost:18081**). Benutzername `lab@example.invalid`, Passwort `LAB_UI_PASSWORD` aus der lokalen, ignorierten `.env`. Unter **Flows → ita.kestra → first-flow → Execute** kann man `name` übergeben. `onboarding` verwendet als Standardbeispiel `S1001`, Max Berger, Sales, `DE`. Jede neue Personalnummer muss zu einer fiktiven Person gehören. Für einen Webhook ein JSON-Objekt mit allen fünf Eingabefeldern an `/api/v1/main/executions/webhook/ita.kestra/onboarding/<key>` senden. `<key>` ist der base64-dekodierte `LAB_WEBHOOK_KEY`; niemals in Chat, Shell-History, Proxy-Log oder Screenshot kopieren. Die oben genannte UI-Anmeldung ist dafür nicht erforderlich.
 
 ## Komponenten
 
